@@ -1,29 +1,43 @@
-// Utilizando a API https://viacep.com.br/ws/${CEP}/json/
-// crie um formulário onde o usuário pode digitar o cep
-// e o endereço completo é retornado ao clicar em buscar
-
-// Utilizando a API https://blockchain.info/ticker
-// retorne no DOM o valor de compra da bitcoin and reais.
-// atualize este valor a cada 30s
-
-// Utilizando a API https://api.chucknorris.io/jokes/random
-// retorne uma piada randomica do chucknorris, toda vez que
-// clicar em próxima
-
 const input = document.querySelector('#cep');
 const button = document.querySelector('.buscar');
+const form = document.querySelector('#form-cep');
+const endereco = document.querySelector('.endereco');
+
 button.addEventListener('click', valorInput);
+if (form) {
+  form.addEventListener('submit', valorInput);
+}
 
 function valorInput(event) {
   event.preventDefault();
-  const endereco = document.querySelector('.endereco');
-  let CEP = input.value;
+  const cepLimpo = input.value.replace(/\D/g, '');
 
-  fetch(`https://viacep.com.br/ws/${CEP}/json/`)
-    .then((resolucao) => {
-      return resolucao.json();
+  if (cepLimpo.length !== 8) {
+    endereco.classList.add('erro');
+    endereco.innerText = 'Digite um CEP válido com 8 números.';
+    return;
+  }
+
+  endereco.classList.remove('erro');
+  endereco.innerText = 'Buscando...';
+
+  fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`)
+    .then((resolucao) => resolucao.json())
+    .then((dados) => {
+      if (dados.erro) {
+        endereco.classList.add('erro');
+        endereco.innerText = 'CEP não encontrado.';
+        return;
+      }
+
+      const logradouro = dados.logradouro || 'Logradouro não informado';
+      const bairro = dados.bairro || 'Bairro não informado';
+      const cidadeUf = dados.localidade && dados.uf ? ` — ${dados.localidade}/${dados.uf}` : '';
+
+      endereco.innerText = `${logradouro} - ${bairro}${cidadeUf}`;
     })
-    .then((CEP) => {
-      endereco.innerText = CEP.logradouro + ' - ' + CEP.bairro;
+    .catch(() => {
+      endereco.classList.add('erro');
+      endereco.innerText = 'Erro ao consultar o CEP. Tente novamente.';
     });
 }
